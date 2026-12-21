@@ -1,0 +1,22 @@
+apiVersion: gateway.kyma-project.io/v1beta1
+kind: APIRule
+metadata:
+  name: specular-mcp
+  namespace: default
+spec:
+  host: specular-mcp   # Kyma appends your cluster domain automatically,
+                       # e.g. specular-mcp.<cluster-id>.kyma.ondemand.com
+  service:
+    name: specular-mcp
+    port: 80
+  gateway: kyma-gateway/kyma-gateway
+  rules:
+    - path: /.*
+      methods:
+        - GET
+        - POST
+        - DELETE
+        - OPTIONS
+      accessStrategies:
+        # Switch to jwt or oauth2_introspection for production.
+        - handler: no_auth

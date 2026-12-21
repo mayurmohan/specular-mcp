@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: specular-mcp
+  namespace: default
+  labels:
+    app: specular-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: specular-mcp
+  template:
+    metadata:
+      labels:
+        app: specular-mcp
+    spec:
+      serviceAccountName: specular-mcp-sa
+
+      containers:
+        - name: specular-mcp
+          # Replace with your registry path, e.g.:
+          #   docker.io/yourorg/specular-mcp:1.0
+          #   ghcr.io/yourorg/specular-mcp:1.0
+          image: ghcr.io/mayurmohan/specular-mcp:1.0
+          # Always pull so a re-push under the same tag is picked up.
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          env:
+            # Expose the pod name + namespace so server_info() reports them.
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            # Override if your binaries live elsewhere.
+            - name: STATEHOUND_BIN
+              value: /usr/local/bin/statehound
+            - name: EVERYSTATE_BIN
+              value: /usr/local/bin/everystate
+            - name: SPECULAR_PIPELINE
+              value: /opt/specular/scripts/launch/launch_pipeline.sh
+            - name: SPECULAR_CODE_ANALYSIS
+              value: /opt/specular/scripts/launch/launch_code_analysis.sh
+            # Job state lives in a fast ephemeral volume; survives pod restarts
+            # only as long as the volume does.
+            - name: JOBS_DIR
+              value: /data/jobs
+          volumeMounts:
+            - name: job-storage
+              mountPath: /data/jobs
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              # Statehound + TLC are CPU-intensive; allow bursting.
+              cpu: "4"
+              memory: "8Gi"
+          readinessProbe:
+            httpGet:
+              path: /mcp
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /mcp
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 30
+
+      volumes:
+        - name: job-storage
+          emptyDir: {}

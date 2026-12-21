@@ -1,0 +1,32 @@
+# A dedicated identity so we don't run as the default service account.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: specular-mcp-sa
+  namespace: default
+---
+# The server needs to read repos mounted into the pod via ConfigMaps/PVCs
+# and to list its own pod (for server_info).  Extend as needed.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: specular-mcp-role
+  namespace: default
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: specular-mcp-rolebinding
+  namespace: default
+subjects:
+  - kind: ServiceAccount
+    name: specular-mcp-sa
+    namespace: default
+roleRef:
+  kind: Role
+  name: specular-mcp-role
+  apiGroup: rbac.authorization.k8s.io
